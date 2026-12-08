@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MES HR Dashboard</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
+<meta name="theme-color" content="#0f3d3e">
+<style>
+:root{--ink:#16242b;--mute:#5d6b72;--line:#dde3e6;--bg:#f3f6f7;--card:#fff;--brand:#0f3d3e;--accent:#0e8a7b;--warn:#b45309;--bad:#b42318}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--brand);color:#fff;padding:12px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:650}
+header .sp{flex:1}
+.chip{font-size:12.5px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.14);white-space:nowrap}
+.chip.off{background:#fde6c8;color:#7a3d00}
+.chip.wait{background:#fff3b8;color:#5c4a00}
+nav{background:#fff;border-bottom:1px solid var(--line);padding:0 20px;display:flex;gap:4px;overflow-x:auto}
+nav button{border:0;background:none;padding:12px 14px;cursor:pointer;border-bottom:3px solid transparent;color:var(--mute);white-space:nowrap}
+nav button.on{color:var(--brand);border-color:var(--accent);font-weight:600}
+main{padding:20px;max-width:1300px;margin:0 auto}
+.btn{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:#b9c4c9}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.s{padding:4px 10px;font-size:13px}
+.btn.d{color:var(--bad)}
+header .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.bar input[type=search]{flex:1;min-width:180px}
+input,select,textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;width:100%}
+.bar input,.bar select{width:auto}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);background:#fafbfb}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.empty{padding:36px;text-align:center;color:var(--mute)}
+.st{font-size:12.5px;padding:2px 9px;border-radius:99px;background:#e8eef0}
+.st.Active{background:#d7f3e6;color:#0b5d3b}.st.Left{background:#fde4e1;color:#8f1d12}
+.st.Selected{background:#dfeaff;color:#1d3f91}.st.Interview{background:#efe6ff;color:#51318f}
+.st.Joining{background:#fff0cc;color:#7a5200}.st.Not{background:#eceff1;color:#4a565c}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px}
+.kpi{padding:16px 18px}.kpi b{display:block;font-size:30px;line-height:1.1}.kpi span{color:var(--mute);font-size:13px}
+h2{font-size:16px;margin:0 0 12px}
+.auth{max-width:380px;margin:9vh auto;padding:28px}
+.auth h1{margin:0 0 4px;font-size:22px;color:var(--brand)}
+.auth p{color:var(--mute);margin:0 0 18px}
+label{display:block;font-size:13px;color:var(--mute);margin:0 0 12px}
+label input,label select,label textarea{margin-top:4px;color:var(--ink)}
+.err{color:var(--bad);font-size:14px;margin:0 0 12px}
+#modal{position:fixed;inset:0;background:rgba(15,30,35,.5);display:none;align-items:flex-start;justify-content:center;padding:4vh 14px;overflow:auto;z-index:5}
+#modal.on{display:flex}
+.dlg{background:#fff;border-radius:14px;padding:22px;width:100%;max-width:720px}
+.dlg.sm{max-width:420px}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
+.fg .w{grid-column:1/-1}
+.sec{grid-column:1/-1;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--accent);font-weight:700;margin:6px 0 10px;border-top:1px solid var(--line);padding-top:12px}
+.acts{display:flex;gap:10px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#16242b;color:#fff;padding:10px 18px;border-radius:10px;display:none;z-index:9;max-width:90vw}
+.note{color:var(--mute);font-size:13px;margin-top:10px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="toast" role="status"></div>
+<input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+<script>
+const API='https://qyyisouaercgusqmzuag.supabase.co/rest/v1/rpc/hr_api';
+const KEY='sb_publishable_mSAsWUR3vkznuxR0ltOJZA_i2cha4Sk';
+const STATUSES=['Interview','Selected','Joining Pending','Not Joined','Active','Left'];
+const PIPE=['Interview','Selected','Joining Pending','Not Joined'];
+const FIELDS=[['name','Name'],['mobile','Mobile'],['office','Office'],['team','Team'],['designation','Designation'],['status','Status'],['source','Source'],['interview_date','Interview Date'],['expected_joining','Expected Joining'],['joining_date','Joining Date'],['salary','Salary'],['incentive','Incentive'],['resignation_date','Resignation Date'],['last_working_day','Last Working Day'],['exit_reason','Exit Reason'],['notes','Notes']];
+const DATES=['interview_date','expected_joining','joining_date','resignation_date','last_working_day'];
+const NUMS=['salary','incentive'];
+const ALIAS={};
+[['name','name fullname employeename candidatename staffname'],['mobile','mobile mobileno mobilenumber phone phoneno phonenumber contact contactno contactnumber number'],['office','office branch location'],['team','team'],['designation','designation role position post profile'],['status','status'],['source','source'],['interview_date','interviewdate interview dateofinterview'],['expected_joining','expectedjoining expectedjoiningdate expecteddoj'],['joining_date','joiningdate doj dateofjoining joindate'],['salary','salary ctc fixedsalary'],['incentive','incentive incentives'],['resignation_date','resignationdate resigndate'],['last_working_day','lastworkingday lwd lastday lastworkingdate'],['exit_reason','exitreason reasonforleaving reason'],['notes','notes note remark remarks comment comments'],['owner','hr hrname hiredby']].forEach(([f,a])=>a.split(' ').forEach(k=>ALIAS[k]=f));
+
+const S={token:null,user:null,staff:[],hrs:[],dirty:{},tab:'overview',q:'',fs:'',fo:'',fh:'',syncing:false,needsSetup:false,authErr:'',rev:0,pending:null};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const fmtD=d=>d?d.slice(8,10)+'-'+d.slice(5,7)+'-'+d.slice(0,4):'';
+const fmtN=n=>n===null||n===undefined||n===''?'':Number(n).toLocaleString('en-IN');
+const isMgr=()=>S.user&&S.user.role==='superadmin';
+const hrName=id=>(S.hrs.find(h=>h.id===id)||{}).name||'';
+
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3500)}
+
+/* ---------- storage ---------- */
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('mes-hr',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function kv(mode,key,val){try{const db=await idb();return await new Promise((res,rej)=>{const tx=db.transaction('kv',mode==='get'?'readonly':'readwrite');const st=tx.objectStore('kv');const rq=mode==='get'?st.get(key):mode==='set'?st.put(val,key):st.delete(key);tx.oncomplete=()=>res(rq.result);tx.onerror=()=>rej(tx.error)})}catch(e){return undefined}}
+const saveCache=()=>S.user?kv('set','cache:'+S.user.id,{staff:S.staff,hrs:S.hrs,dirty:S.dirty}):null;
+function lsGet(){try{return JSON.parse(localStorage.getItem('hr_session'))}catch(e){return null}}
+function lsSet(v){try{v?localStorage.setItem('hr_session',JSON.stringify(v)):localStorage.removeItem('hr_session')}catch(e){}}
+
+/* ---------- server ---------- */
+async function api(action,data,token){
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY},body:JSON.stringify({p_action:action,p_token:token===undefined?S.token:token,p_data:data||{}})});
+  if(!r.ok)throw new Error('Server error '+r.status);
+  return r.json();
+}
+function applyDirty(){
+  for(const id in S.dirty){const rec=S.dirty[id].rec,i=S.staff.findIndex(x=>x.id===id);
+    if(rec.deleted){if(i>=0)S.staff.splice(i,1)}else if(i>=0)S.staff[i]=rec;else S.staff.unshift(rec)}
+}
+async function sync(manual){
+  if(S.syncing||!S.user)return;
+  if(!navigator.onLine){if(manual)toast('No internet. Changes are saved on this computer and will upload later.');return}
+  S.syncing=true;head();
+  try{
+    const sent=Object.values(S.dirty);
+    if(sent.length){
+      const res=await api('push',{records:sent.map(x=>x.rec)});
+      if(res.auth===false)return expire();
+      if(res.error)throw new Error(res.error);
+      for(const x of sent){const cur=S.dirty[x.rec.id];if(cur&&cur.rev===x.rev)delete S.dirty[x.rec.id]}
+      if(res.failed&&res.failed.length)toast(res.failed.length+' row(s) were not accepted by the server.');
+    }
+    const p=await api('pull');
+    if(p.auth===false)return expire();
+    if(p.error)throw new Error(p.error);
+    S.staff=p.staff;S.hrs=p.hrs;S.user=p.user;lsSet({token:S.token,user:S.user});
+    applyDirty();await saveCache();
+    if(manual)toast('Everything is up to date.');
+  }catch(e){if(manual)toast('Could not reach the server. Will retry.')}
+  finally{S.syncing=false;if(S.user){head();if(!$('#modal').classList.contains('on')){if(S.tab==='joins'||S.tab==='staff')drawList();else render()}}}
+}
+function expire(){S.token=null;lsSet(null);const u=S.user;S.user=null;S.authErr='Please log in again'+(u?' ('+u.name+')':'')+'. Unsaved changes are kept on this computer.';S.staff=[];S.hrs=[];S.dirty={};closeModal();render()}
+
+/* ---------- data ---------- */
+function putLocal(rec){
+  const i=S.staff.findIndex(x=>x.id===rec.id);
+  if(rec.deleted){if(i>=0)S.staff.splice(i,1)}else if(i>=0)S.staff[i]=rec;else S.staff.unshift(rec);
+  S.dirty[rec.id]={rec,rev:Date.now()+'-'+(++S.rev)};
+}
+const listFor=tab=>S.staff.filter(r=>tab==='joins'?PIPE.includes(r.status):!PIPE.includes(r.status));
+function filtered(){
+  const q=S.q.trim().toLowerCase();
+  return listFor(S.tab).filter(r=>(!S.fs||r.status===S.fs)&&(!S.fo||r.office===S.fo)&&(!S.fh||r.owner_id===S.fh)&&(!q||[r.name,r.mobile,r.office,r.team,r.designation].some(v=>String(v||'').toLowerCase().includes(q))));
+}
+function stats(l){
+  const ym=today().slice(0,7);
+  return{active:l.filter(r=>r.status==='Active').length,
+    pipe:l.filter(r=>['Interview','Selected','Joining Pending'].includes(r.status)).length,
+    joined:l.filter(r=>r.status==='Active'&&(r.joining_date||'').startsWith(ym)).length,
+    left:l.filter(r=>r.status==='Left'&&(r.last_working_day||r.resignation_date||'').startsWith(ym)).length,
+    notj:l.filter(r=>r.status==='Not Joined').length};
+}
+const uniq=k=>[...new Set(S.staff.map(r=>r[k]).filter(Boolean))].sort();
+
+/* ---------- views ---------- */
+function render(){
+  if(!S.user){$('#app').innerHTML=authView();return}
+  const tabs=[['overview','Overview'],['joins','New Joins'],['staff','Staff']];if(isMgr())tabs.push(['team','HR Team']);
+  $('#app').innerHTML=`<header><h1>MES HR Dashboard</h1><span class="chip">${esc(S.user.name)} · ${isMgr()?'HR Manager':'HR'}</span><span class="sp"></span><span id="hd"></span><button class="btn s" data-act="sync">Sync now</button><button class="btn s" data-act="logout">Log out</button></header>
+<nav>${tabs.map(([k,l])=>`<button data-act="tab" data-id="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</nav><main id="main"></main>`;
+  head();
+  $('#main').innerHTML=S.tab==='overview'?overview():S.tab==='team'?teamView():listView();
+  if(S.tab==='joins'||S.tab==='staff')drawList();
+}
+function head(){
+  const h=$('#hd');if(!h)return;const n=Object.keys(S.dirty).length;
+  h.innerHTML=(navigator.onLine?'<span class="chip">Online</span>':'<span class="chip off">Offline – saving on this computer</span>')+(n?` <span class="chip wait">${n} change${n>1?'s':''} waiting to upload</span>`:'')+(S.syncing?' <span class="chip">Syncing…</span>':'');
+}
+function authView(){
+  const setup=S.needsSetup;
+  return `<div class="card auth"><h1>MES HR Dashboard</h1><p>${setup?'First-time setup: create the HR Manager login.':'Log in with your mobile number.'}</p>
+${S.authErr?`<p class="err">${esc(S.authErr)}</p>`:''}
+<form data-form="${setup?'setup':'login'}">
+${setup?'<label>Your name<input name="name" required maxlength="80" autocomplete="name"></label>':''}
+<label>Mobile number<input name="mobile" required inputmode="numeric" pattern="[0-9 ]{10,12}" maxlength="12" autocomplete="username"></label>
+<label>Password${setup?' (at least 6 characters)':''}<input name="password" type="password" required minlength="6" autocomplete="${setup?'new-password':'current-password'}"></label>
+<button class="btn p" style="width:100%">${setup?'Create HR Manager login':'Log in'}</button></form>
+${navigator.onLine?'':'<p class="note">You are offline. Internet is needed to log in the first time.</p>'}</div>`;
+}
+function kpis(s){return `<div class="grid">${[['Active staff',s.active],['In hiring pipeline',s.pipe],['Joined this month',s.joined],['Left this month',s.left],['Did not join',s.notj]].map(([l,v])=>`<div class="card kpi"><b>${v}</b><span>${l}</span></div>`).join('')}</div>`}
+function overview(){
+  let h=kpis(stats(S.staff));
+  if(isMgr()){
+    h+=`<h2>By HR</h2><div class="card tw"><table><tr><th>HR</th><th class="num">Active staff</th><th class="num">In pipeline</th><th class="num">Joined this month</th><th class="num">Left this month</th><th class="num">Did not join</th></tr>${S.hrs.map(u=>{const s=stats(S.staff.filter(r=>r.owner_id===u.id));return `<tr><td>${esc(u.name)}${u.active?'':' (off)'}</td><td class="num">${s.active}</td><td class="num">${s.pipe}</td><td class="num">${s.joined}</td><td class="num">${s.left}</td><td class="num">${s.notj}</td></tr>`}).join('')}</table></div>`;
+  }else h+='<p class="note">These numbers cover only the staff and new joins you manage.</p>';
+  return h;
+}
+function listView(){
+  const j=S.tab==='joins',sts=j?PIPE:['Active','Left'];
+  return `<div class="bar"><input type="search" placeholder="Search name, mobile, office…" data-f="q" value="${esc(S.q)}">
+<select data-f="fs"><option value="">All status</option>${sts.map(s=>`<option ${S.fs===s?'selected':''}>${s}</option>`).join('')}</select>
+<select data-f="fo"><option value="">All offices</option>${uniq('office').map(o=>`<option ${S.fo===o?'selected':''}>${esc(o)}</option>`).join('')}</select>
+${isMgr()?`<select data-f="fh"><option value="">All HR</option>${S.hrs.map(u=>`<option value="${u.id}" ${S.fh===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select>`:''}
+<button class="btn p" data-act="add">+ Add ${j?'new join':'staff'}</button><button class="btn" data-act="import">Upload Excel</button><button class="btn" data-act="export">Download Excel</button><button class="btn" data-act="template">Blank format</button></div>
+<div class="card tw" id="list"></div><p class="note" id="cnt"></p>`;
+}
+function drawList(){
+  const el=$('#list');if(!el)return;const j=S.tab==='joins',rows=filtered(),m=isMgr();
+  if(!rows.length){el.innerHTML=`<div class="empty">${listFor(S.tab).length?'Nothing matches this search.':'No records yet. Add one, or upload an Excel sheet.'}</div>`;$('#cnt').textContent='';return}
+  const cls=s=>s.split(' ')[0];
+  const head=j?['Name','Mobile','Office','Designation','Source','Interview','Expected joining','Status']:['Name','Mobile','Office','Team','Designation','Joined','Salary','Status'];
+  el.innerHTML=`<table><tr>${head.map(h=>`<th class="${h==='Salary'?'num':''}">${h}</th>`).join('')}${m?'<th>HR</th>':''}<th></th></tr>${rows.slice(0,500).map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.mobile)}</td><td>${esc(r.office)}</td>${j?`<td>${esc(r.designation)}</td><td>${esc(r.source)}</td><td>${fmtD(r.interview_date)}</td><td>${fmtD(r.expected_joining)}</td>`:`<td>${esc(r.team)}</td><td>${esc(r.designation)}</td><td>${fmtD(r.joining_date)}</td><td class="num">${fmtN(r.salary)}</td>`}<td><span class="st ${cls(r.status)}">${r.status}</span></td>${m?`<td>${esc(hrName(r.owner_id))}</td>`:''}<td>${j&&r.status!=='Not Joined'?`<button class="btn s" data-act="joined" data-id="${r.id}">Mark joined</button> `:''}<button class="btn s" data-act="edit" data-id="${r.id}">Edit</button></td></tr>`).join('')}</table>`;
+  $('#cnt').textContent=rows.length+' record'+(rows.length>1?'s':'')+(rows.length>500?' (showing first 500 – use search to narrow)':'');
+}
+function teamView(){
+  return `<div class="bar"><h2 style="margin:0;flex:1">HR logins</h2><button class="btn p" data-act="hradd">+ Add HR</button></div>
+<div class="card tw"><table><tr><th>Name</th><th>Mobile (login)</th><th>Role</th><th>Login</th><th class="num">Records</th><th></th></tr>${S.hrs.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.mobile)}</td><td>${u.role==='superadmin'?'HR Manager':'HR'}</td><td>${u.active?'On':'<span class="st Left">Off</span>'}</td><td class="num">${S.staff.filter(r=>r.owner_id===u.id).length}</td><td><button class="btn s" data-act="hredit" data-id="${u.id}">Edit</button></td></tr>`).join('')}</table></div>
+<p class="note">Only you can add HR logins, change their name, mobile or password, or switch a login off. HRs cannot change these.</p>`;
+}
+
+/* ---------- modals ---------- */
+function openModal(html,sm){const m=$('#modal');m.innerHTML=`<div class="dlg ${sm?'sm':''}">${html}</div>`;m.classList.add('on');const f=m.querySelector('input,select');if(f)f.focus()}
+function closeModal(){const m=$('#modal');m.classList.remove('on');m.innerHTML=''}
+function openRec(r){
+  const n=!r;r=r||{id:crypto.randomUUID(),status:S.tab==='staff'?'Active':'Interview',owner_id:S.fh||S.user.id};
+  const v=k=>esc(r[k]??'');
+  const inp=(k,l,t,x)=>`<label>${l}<input name="${k}" type="${t||'text'}" value="${v(k)}" ${x||''}></label>`;
+  const dl=k=>`<datalist id="dl_${k}">${uniq(k).map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`;
+  openModal(`<h2>${n?'Add record':'Edit '+esc(r.name)}</h2><form data-form="rec" data-id="${r.id}" data-new="${n?1:''}"><div class="fg">
+${inp('name','Name *','text','required maxlength="120"')}${inp('mobile','Mobile','text','inputmode="numeric" maxlength="14"')}
+${inp('office','Office','text','list="dl_office"')}${dl('office')}${inp('team','Team','text','list="dl_team"')}${dl('team')}
+${inp('designation','Designation','text','list="dl_designation"')}${dl('designation')}
+<label>Status<select name="status">${STATUSES.map(s=>`<option ${r.status===s?'selected':''}>${s}</option>`).join('')}</select></label>
+${isMgr()?`<label>Managed by HR<select name="owner_id">${S.hrs.map(u=>`<option value="${u.id}" ${r.owner_id===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}</select></label>`:''}
+<div class="sec">Hiring</div>
+${inp('source','Source (APNA, Work India, Reference…)','text','list="dl_source"')}<datalist id="dl_source"><option value="APNA"><option value="Work India"><option value="Reference"><option value="Walk-in"></datalist>
+${inp('interview_date','Interview date','date')}${inp('expected_joining','Expected joining date','date')}${inp('joining_date','Joining date','date')}
+<div class="sec">Salary</div>
+${inp('salary','Monthly salary (₹)','number','min="0" step="1"')}${inp('incentive','Incentive (₹)','number','min="0" step="1"')}
+<div class="sec">Exit</div>
+${inp('resignation_date','Resignation date','date')}${inp('last_working_day','Last working day','date')}
+<label class="w">Reason for leaving<input name="exit_reason" value="${v('exit_reason')}" maxlength="300"></label>
+<label class="w">Notes<textarea name="notes" rows="2" maxlength="1000">${v('notes')}</textarea></label>
+</div><div class="acts">${n?'':`<button type="button" class="btn d" data-act="del" data-id="${r.id}" style="margin-right:auto">Delete</button>`}<button type="button" class="btn" data-act="close">Cancel</button><button class="btn p">Save</button></div></form>`);
+}
+function openHr(u){
+  const n=!u;u=u||{name:'',mobile:'',active:true,role:'admin'};
+  openModal(`<h2>${n?'Add HR login':'Edit '+esc(u.name)}</h2><p class="err" id="hrerr" hidden></p><form data-form="hr" data-id="${u.id||''}">
+<label>Name<input name="name" required maxlength="80" value="${esc(u.name)}"></label>
+<label>Mobile number (used to log in)<input name="mobile" required inputmode="numeric" maxlength="12" value="${esc(u.mobile)}"></label>
+<label>${n?'Password (at least 6 characters)':'New password (leave blank to keep the current one)'}<input name="password" type="password" ${n?'required':''} minlength="6" autocomplete="new-password"></label>
+${!n&&u.role!=='superadmin'?`<label><input type="checkbox" name="active" style="width:auto" ${u.active?'checked':''}> Login is switched on</label>`:''}
+<div class="acts"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn p">Save</button></div></form>`,true);
+}
+
+/* ---------- excel ---------- */
+const norm=k=>String(k).toLowerCase().replace(/[^a-z]/g,'');
+function toDate(v){
+  if(v===''||v==null)return null;
+  if(typeof v==='number'&&v>20000&&v<80000){const d=new Date(Date.UTC(1899,11,30)+Math.round(v)*864e5);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}
+  const s=String(v).trim();let m;
+  if((m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/)))return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);
+  if((m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/))){const y=m[3].length===2?'20'+m[3]:m[3];if(+m[2]<=12&&+m[1]<=31)return y+'-'+pad(m[2])+'-'+pad(m[1])}
+  return null;
+}
+function toStatus(v,def){
+  const s=norm(v);if(!s)return def;
+  const hit=STATUSES.find(x=>norm(x)===s);if(hit)return hit;
+  if(['joined','working','present','current'].includes(s))return 'Active';
+  if(['resigned','exit','exited','terminated','absconded'].includes(s))return 'Left';
+  if(['pending','joiningsoon'].includes(s))return 'Joining Pending';
+  if(['rejected','notinterested','dropped'].includes(s))return 'Not Joined';
+  return def;
+}
+const cleanMobile=v=>{const d=String(v??'').replace(/\D/g,'');return d.length>10?d.slice(-10):d};
+async function importFile(file){
+  if(!window.XLSX)return toast('Excel tool is not loaded yet. Connect to the internet once, then try again.');
+  let rows;
+  try{const wb=XLSX.read(await file.arrayBuffer());rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''})}catch(e){return toast('Could not read this file. Use .xlsx or .csv.')}
+  const def=S.tab==='staff'?'Active':'Interview',out=[];let skipped=0,upd=0;
+  const byMob={};S.staff.forEach(r=>{if(r.mobile)byMob[r.owner_id+'|'+r.mobile]=r});
+  for(const row of rows){
+    const o={};
+    for(const k in row){const f=ALIAS[norm(k)];if(f&&o[f]===undefined)o[f]=row[k]}
+    const name=String(o.name??'').trim();if(!name){skipped++;continue}
+    let owner=S.user.id;
+    if(isMgr()&&o.owner){const h=S.hrs.find(u=>u.name.toLowerCase()===String(o.owner).trim().toLowerCase());if(h)owner=h.id}
+    const mobile=cleanMobile(o.mobile),old=mobile?byMob[owner+'|'+mobile]:null;
+    const rec=old?{...old}:{id:crypto.randomUUID(),owner_id:owner};
+    if(old)upd++;
+    rec.name=name;rec.mobile=mobile||null;
+    for(const [k] of FIELDS){
+      if(k==='name'||k==='mobile'||o[k]===undefined)continue;
+      if(k==='status')rec.status=toStatus(o[k],old?old.status:def);
+      else if(DATES.includes(k))rec[k]=toDate(o[k]);
+      else if(NUMS.includes(k)){const n=parseFloat(String(o[k]).replace(/[^0-9.]/g,''));rec[k]=isNaN(n)?null:n}
+      else rec[k]=String(o[k]).trim()||null;
+    }
+    if(!rec.status)rec.status=def;
+    if(mobile)byMob[owner+'|'+mobile]=rec;
+    out.push(rec);
+  }
+  if(!out.length)return toast('No rows with a Name column were found in this file.');
+  S.pending=out;
+  openModal(`<h2>Upload ${out.length} row${out.length>1?'s':''}?</h2><p>${out.length-upd} new, ${upd} will update existing records with the same mobile number.${skipped?' '+skipped+' row(s) without a name will be skipped.':''}</p><div class="acts"><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="doimport">Upload</button></div>`,true);
+}
+function sheetOut(rows,name){
+  if(!window.XLSX)return toast('Excel tool is not loaded yet. Connect to the internet once, then try again.');
+  const cols=FIELDS.map(f=>f[1]).concat(isMgr()?['HR']:[]);
+  const data=rows.map(r=>{const o={};FIELDS.forEach(([k,l])=>o[l]=DATES.includes(k)?fmtD(r[k]):(r[k]??''));if(isMgr())o.HR=hrName(r.owner_id);return o});
+  const ws=XLSX.utils.json_to_sheet(data,{header:cols});ws['!cols']=cols.map(()=>({wch:18}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Data');XLSX.writeFile(wb,name);
+}
+
+/* ---------- actions ---------- */
+const ACT={
+  tab(id){S.tab=id;S.fs='';S.q='';render()},
+  add(){openRec()},
+  edit(id){const r=S.staff.find(x=>x.id===id);if(r)openRec(r)},
+  joined(id){const r=S.staff.find(x=>x.id===id);if(!r)return;putLocal({...r,status:'Active',joining_date:r.joining_date||today()});saveCache();drawList();head();toast(r.name+' moved to Staff.');sync()},
+  del(id){const r=S.staff.find(x=>x.id===id);if(!r||!confirm('Delete '+r.name+'?'))return;putLocal({...r,deleted:true});saveCache();closeModal();render();sync()},
+  close(){S.pending=null;closeModal()},
+  sync(){sync(true)},
+  async logout(){
+    const n=Object.keys(S.dirty).length;
+    if(n&&!confirm(n+' change(s) are not uploaded yet. They stay on this computer and upload at your next login. Log out?'))return;
+    try{if(navigator.onLine)await api('logout')}catch(e){}
+    if(!n)await kv('del','cache:'+S.user.id);
+    lsSet(null);Object.assign(S,{token:null,user:null,staff:[],hrs:[],dirty:{},tab:'overview',authErr:''});render();
+  },
+  import(){$('#file').value='';$('#file').click()},
+  export(){sheetOut(filtered(),'MES-HR-'+(S.tab==='joins'?'new-joins':'staff')+'-'+today()+'.xlsx')},
+  template(){sheetOut([],'MES-HR-upload-format.xlsx')},
+  doimport(){const p=S.pending||[];S.pending=null;p.forEach(putLocal);saveCache();closeModal();render();toast(p.length+' rows added.');sync()},
+  hradd(){openHr()},
+  hredit(id){openHr(S.hrs.find(u=>u.id===id))}
+};
+const FORM={
+  async login(fd,f,action){
+    const b=f.querySelector('button');b.disabled=true;S.authErr='';
+    try{
+      const r=await api(action||'login',Object.fromEntries(fd),null);
+      if(r.error){S.authErr=r.error;if(/already done/.test(r.error))S.needsSetup=false;return render()}
+      S.token=r.token;S.user=r.user;S.needsSetup=false;lsSet({token:r.token,user:r.user});
+      const c=await kv('get','cache:'+r.user.id);S.staff=(c&&c.staff)||[];S.hrs=(c&&c.hrs)||[r.user];S.dirty=(c&&c.dirty)||{};
+      render();sync();
+    }catch(e){S.authErr=navigator.onLine?'Could not reach the server. Try again.':'You are offline. Internet is needed to log in.';render()}
+  },
+  setup(fd,f){return FORM.login(fd,f,'setup')},
+  rec(fd,f){
+    const old=S.staff.find(x=>x.id===f.dataset.id)||{id:f.dataset.id,owner_id:S.user.id};
+    const rec={...old};
+    for(const [k,val] of fd){const s=String(val).trim();rec[k]=k==='mobile'?(cleanMobile(s)||null):NUMS.includes(k)?(s===''?null:Number(s)):(s||null)}
+    if(!rec.name)return toast('Name is required.');
+    putLocal(rec);saveCache();closeModal();
+    if(S.tab==='overview')S.tab=PIPE.includes(rec.status)?'joins':'staff';
+    render();toast(navigator.onLine?'Saved.':'Saved on this computer. Will upload when internet is back.');sync();
+  },
+  async hr(fd,f){
+    const e=$('#hrerr'),show=m=>{e.textContent=m;e.hidden=false};
+    if(!navigator.onLine)return show('Internet is needed to change HR logins.');
+    const d=Object.fromEntries(fd);if(f.dataset.id){d.id=f.dataset.id;if(f.querySelector('[name=active]'))d.active=fd.has('active')}
+    const b=f.querySelector('button.p');b.disabled=true;
+    try{const r=await api('hr_save',d);if(r.auth===false)return expire();if(r.error){b.disabled=false;return show(r.error)}closeModal();toast('HR login saved.');sync()}
+    catch(x){b.disabled=false;show('Could not reach the server. Try again.')}
+  }
+};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(t&&ACT[t.dataset.act]){if(t.tagName==='BUTTON'&&t.type==='submit'&&t.closest('form'))return;ACT[t.dataset.act](t.dataset.id)}});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(FORM[f.dataset.form])FORM[f.dataset.form](new FormData(f),f)});
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.f;if(k){S[k]=e.target.value;drawList()}});
+$('#file').addEventListener('change',e=>{if(e.target.files[0])importFile(e.target.files[0])});
+addEventListener('online',()=>{head();sync()});
+addEventListener('offline',head);
+setInterval(()=>{if(Object.keys(S.dirty).length)sync()},60000);
+
+(async function boot(){
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+  const s=lsGet();
+  if(s&&s.token&&s.user){
+    S.token=s.token;S.user=s.user;
+    const c=await kv('get','cache:'+s.user.id);if(c){S.staff=c.staff||[];S.hrs=c.hrs||[];S.dirty=c.dirty||{}}
+    if(!S.hrs.length)S.hrs=[s.user];
+    render();sync();
+  }else{
+    render();
+    try{const r=await api('status',{},null);if(r.needs_setup){S.needsSetup=true;render()}}catch(e){}
+  }
+})();
+</script>
+</body>
+</html>
